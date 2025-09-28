@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Truth & Dare — Spin the Bottle (Online)</title>
+  <meta name="description" content="Truth & Dare online with rooms, spin the bottle, themes, chat and custom packs."/>
+  <style>
+/* -------------------------- Basic styles (condensed) -------------------------- */
+:root{
+  --bg:#f3f7fb; --panel:#fff; --text:#0f1720; --muted:#6b7280; --accent:#3b82f6; --radius:12px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial; background:var(--bg);
+  color:var(--text); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+}
+.topbar{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(90deg, rgba(255,255,255,0.03), rgba(0,0,0,0.02));position:sticky;top:0;z-index:20}
+.topbar h1{margin:0;font-size:18px;flex:1}
+.controls-top{display:flex;gap:8px;align-items:center}
+.controls-top select,.controls-top input{padding:6px;border-radius:8px;border:1px solid #ddd}
+.layout{display:grid;grid-template-columns:320px 1fr 320px;gap:14px;padding:14px;max-width:1200px;margin:12px auto}
+@media (max-width:1000px){.layout{grid-template-columns:1fr;padding:10px}}
+.panel{background:var(--panel);border-radius:var(--radius);padding:12px;box-shadow:0 6px 18px rgba(22,27,31,0.06)}
+.player-form{display:flex;gap:8px;margin-bottom:8px}
+.player-form input{flex:1;padding:8px;border-radius:8px;border:1px solid #ddd}
+.btn{padding:8px 10px;border-radius:8px;border:none;cursor:pointer}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-ghost{background:transparent;border:1px solid rgba(0,0,0,0.08)}
+.players-list{list-style:none;padding:0;margin:6px 0;max-height:260px;overflow:auto}
+.players-list li{display:flex;align-items:center;justify-content:space-between;padding:8px;border-radius:8px;margin-bottom:6px;background:rgba(0,0,0,0.03)}
+.players-list .name{font-weight:600}
+.circle{width:260px;height:260px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 30%, rgba(255,255,255,0.25), transparent 30%);box-shadow: inset 0 6px 20px rgba(0,0,0,0.04)}
+.circle img{width:110px;transform-origin:50% 50%;transition:transform 3s cubic-bezier(.12,.9,.35,1)}
+.selection-info{display:flex;gap:18px;justify-content:center;margin-bottom:10px;color:var(--muted)}
+.q-actions{display:flex;gap:8px;justify-content:center;margin-bottom:10px}
+.question-box{min-height:64px;padding:12px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);}
+.chat-controls{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.chat-controls input{flex:1;padding:8px;border-radius:8px;border:1px solid #ddd}
+.chat-window{max-height:240px;overflow:auto;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);background:linear-gradient(180deg, rgba(255,255,255,0.4), rgba(255,255,255,0.3))}
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.35);z-index:60}
+.modal-card{background:var(--panel);padding:16px;border-radius:12px;min-width:320px;max-width:560px;box-shadow:0 12px 36px rgba(0,0,0,0.2)}
+.footer{max-width:1200px;margin:18px auto;text-align:center;color:var(--muted);font-size:13px}
+.ad-slot{margin-top:12px;padding:10px;border-radius:8px;border:1px dashed rgba(0,0,0,0.06);text-align:center;color:var(--muted)}
+.small{font-size:12px;color:var(--muted);display:flex;flex-direction:column}
+
+/* Themes */
+.theme-light{--bg:#f3f7fb;--panel:#ffffff;--text:#0f1720;--muted:#6b7280;--accent:#3b82f6}
+.theme-dark{--bg:#0b1220;--panel:#0f1720;--text:#e6eef8;--muted:#94a3b8;--accent:#7c3aed}
+.theme-party{--bg:linear-gradient(180deg,#0f1220,#10102a);--panel:rgba(255,255,255,0.03);--text:#fff;--muted:#d1c7ff;--accent:#ff4d6d}
+.theme-adult{--bg:linear-gradient(180deg,#120712,#1b0f1b);--panel:rgba(255,255,255,0.02);--text:#ffdfe6;--muted:#ffb7c3;--accent:#ff6b9a}
+
+/* small utilities */
+.hidden{display:none}
+.center{display:flex;align-items:center;justify-content:center}
+kbd{background:#eee;border-radius:4px;padding:2px 6px;font-size:12px}
+    </style>
+</head>
+<body class="theme-light">
+  <header class="topbar">
+    <h1>Truth & Dare — Spin the Bottle (Online)</h1>
+    <div class="controls-top">
+      <label class="small">Theme
+        <select id="themeSelect">
+          <option value="theme-light">Light</option>
+          <option value="theme-dark">Dark</option>
+          <option value="theme-party">Party</option>
+          <option value="theme-adult">Adult</option>
+        </select>
+      </label>
+
+      <label class="small">Pack
+        <select id="packSelect">
+          <option value="classic">Classic</option>
+          <option value="couple">Couple</option>
+          <option value="party">Party</option>
+          <option value="naughty">Naughty</option>
+        </select>
+      </label>
+
+      <label class="small">Level
+        <select id="levelSelect">
+          <option value="easy">Easy</option>
+          <option value="medium" selected>Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label>
+
+      <label class="small">Adult
+        <input id="adultToggle" type="checkbox" />
+      </label>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- left: players & room -->
+    <section class="panel players-panel">
+      <h2>Players & Room</h2>
+
+      <div style="margin-bottom:8px">
+        <div class="player-form">
+          <input id="newPlayerName" placeholder="Your name (required to join room)" />
+          <button id="addPlayerBtn" class="btn btn-primary">Add</button>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <button id="createRoomBtn" class="btn btn-primary">Create Room</button>
+          <button id="joinRoomBtn" class="btn btn-ghost">Join Room</button>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="roomIdInput" placeholder="Room ID or paste link" style="flex:1;padding:8px;border-radius:8px;border:1px solid #ddd"/>
+          <button id="copyLinkBtn" class="btn btn-small">Copy Link</button>
+        </div>
+        <div style="margin-top:8px;color:var(--muted);font-size:13px">
+          <div>Room: <strong id="roomIdDisplay">—</strong> <small id="hostBadge" style="color:var(--muted)"></small></div>
+          <div style="margin-top:6px">Share link or Room ID to invite others.</div>
+        </div>
+      </div>
+
+      <ul id="playersList" class="players-list" aria-live="polite"></ul>
+
+      <div style="display:flex;gap:8px; margin-top:8px">
+        <button id="savePlayersBtn" class="btn btn-small">Save Locally</button>
+        <button id="loadPlayersBtn" class="btn btn-small btn-ghost">Load Saved</button>
+        <button id="clearPlayersBtn" class="btn btn-small btn-ghost">Clear</button>
+      </div>
+    </section>
+
+    <!-- middle: game -->
+    <section class="panel game-panel">
+      <h2>Spin the Bottle</h2>
+
+      <div id="circle" class="circle">
+        <img id="bottle" src="https://i.ibb.co/hJmNJyHj/bottle.png" alt="bottle">
+      </div>
+
+      <div class="game-actions center" style="gap:10px;margin-bottom:10px">
+        <button id="spinBtn" class="btn btn-primary">Spin Bottle</button>
+        <button id="skipBtn" class="btn btn-ghost">Pick New Target</button>
+        <button id="nextRoundBtn" class="btn btn-ghost">Next Round</button>
+      </div>
+
+      <div id="selectionInfo" class="selection-info">
+        <div>Asker: <strong id="askerName">—</strong></div>
+        <div>Target: <strong id="targetName">—</strong></div>
+      </div>
+
+      <div class="q-actions">
+        <button id="truthBtn" class="btn">Truth</button>
+        <button id="dareBtn" class="btn">Dare</button>
+        <button id="randomBtn" class="btn">Random</button>
+        <button id="addCustomBtn" class="btn btn-small btn-ghost">Add Custom</button>
+      </div>
+
+      <div id="questionBox" class="question-box" aria-live="polite">Result will appear here.</div>
+
+      <div class="ad-slot">Ad Slot Placeholder</div>
+    </section>
+
+    <!-- right: chat & custom -->
+    <section class="panel chat-panel">
+      <h2>Chat & Dares</h2>
+
+      <div class="chat-controls">
+        <label style="display:flex;flex-direction:column;gap:4px;">
+          Sender:
+          <select id="chatSender"></select>
+        </label>
+
+        <select id="chatType">
+          <option value="truth">Truth</option>
+          <option value="dare">Dare</option>
+        </select>
+
+        <input id="chatText" placeholder="Type your message" />
+        <button id="chatSend" class="btn btn-primary">Send</button>
+      </div>
+
+      <div id="chatWindow" class="chat-window" aria-live="polite"></div>
+
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button id="clearChat" class="btn btn-ghost">Clear Chat</button>
+        <button id="saveChat" class="btn btn-small">Save Chat</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Custom question modal -->
+  <div id="customModal" class="modal" aria-hidden="true">
+    <div class="modal-card">
+      <h3>Add Custom Question</h3>
+      <label>Type:
+        <select id="customModalType">
+          <option value="truth">Truth</option>
+          <option value="dare">Dare</option>
+        </select>
+      </label>
+      <textarea id="customModalText" placeholder="Write a custom truth or dare..." style="width:100%;min-height:100px;margin-top:8px;padding:8px;border-radius:8px;border:1px solid #ddd"></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+        <button id="customModalCancel" class="btn btn-ghost">Cancel</button>
+        <button id="customModalSave" class="btn btn-primary">Save to Room</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <small>Built for demo — replace Ad placeholders and Firebase config. Host is the room creator.</small>
+  </footer>
+
+  <!-- Firebase SDK (only load if online) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <script>
+/* ---------------------------- Configuration ----------------------------
+
+  IMPORTANT:
+  1) To enable online rooms, create a Firebase project and Realtime Database.
+  2) Replace the firebaseConfig below with your project's config from Firebase Console.
+  3) For testing, you can set Realtime Database rules to public (not for production):
+     {
+       "rules": {
+         ".read": true,
+         ".write": true
+       }
+     }
+  4) After config is set, create a room and share the Room ID or the full URL:
+     https://your-site/index.html?room=ROOMID
+
+  If you do NOT add firebaseConfig the app will still work locally (no online sync).
+
+-----------------------------------------------------------------------*/
+
+const firebaseConfig = {
+  // <-- REPLACE THIS OBJECT with your Firebase config (apiKey, authDomain, databaseURL, projectId, storageBucket, messagingSenderId, appId)
+  // Example placeholder:
+  // apiKey: "AIza...",
+  // authDomain: "your-project.firebaseapp.com",
+  // databaseURL: "https://your-project-default-rtdb.firebaseio.com",
+  // projectId: "your-project",
+  // storageBucket: "your-project.appspot.com",
+  // messagingSenderId: "1234567890",
+  // appId: "1:1234567890:web:abcdef"
+};
+
+// -------------------- App state & DOM refs --------------------
+const $ = sel => document.querySelector(sel);
+const themeSelect = $('#themeSelect');
+const packSelect = $('#packSelect');
+const levelSelect = $('#levelSelect');
+const adultToggle = $('#adultToggle');
+
+const newPlayerName = $('#newPlayerName');
+const addPlayerBtn = $('#addPlayerBtn');
+const clearPlayersBtn = $('#clearPlayersBtn');
+const playersList = $('#playersList');
+const savePlayersBtn = $('#savePlayersBtn');
+const loadPlayersBtn = $('#loadPlayersBtn');
+
+const createRoomBtn = $('#createRoomBtn');
+const joinRoomBtn = $('#joinRoomBtn');
+const roomIdInput = $('#roomIdInput');
+const roomIdDisplay = $('#roomIdDisplay');
+const copyLinkBtn = $('#copyLinkBtn');
+const hostBadge = $('#hostBadge');
+
+const bottle = $('#bottle');
+const spinBtn = $('#spinBtn');
+const skipBtn = $('#skipBtn');
+const nextRoundBtn = $('#nextRoundBtn');
+const askerName = $('#askerName');
+const targetName = $('#targetName');
+
+const truthBtn = $('#truthBtn');
+const dareBtn = $('#dareBtn');
+const randomBtn = $('#randomBtn');
+const addCustomBtn = $('#addCustomBtn');
+
+const questionBox = $('#questionBox');
+
+const chatSender = $('#chatSender');
+const chatType = $('#chatType');
+const chatText = $('#chatText');
+const chatSend = $('#chatSend');
+const chatWindow = $('#chatWindow');
+const clearChat = $('#clearChat');
+const saveChat = $('#saveChat');
+
+const customModal = $('#customModal');
+const customModalType = $('#customModalType');
+const customModalText = $('#customModalText');
+const customModalSave = $('#customModalSave');
+const customModalCancel = $('#customModalCancel');
+
+/* -------------------- Simple question banks (safe-ish samples) -------------------- */
+const questionBank = {
+  classic: {
+    easy: {
+      truth: ["What's your favorite movie?", "What's your favorite food?", "What's a secret hobby?"],
+      dare: ["Do a silly dance for 10s.", "Sing a line of a song.", "Make a funny face and hold it."]
+    },
+    medium: {
+      truth: ["What's your most embarrassing moment?", "What's a lie you once told?"],
+      dare: ["Let someone post a silly selfie.", "Act like an animal for 20 seconds."]
+    },
+    hard: {
+      truth: ["Have you ever stolen anything small?", "What's one thing you regret?"],
+      dare: ["Swap an item of clothing with someone for a minute.", "Tell an awkward truth aloud."]
+    }
+  },
+  couple: { /* short examples */ easy:{truth:["What's a cute date idea?"],dare:["Give a compliment to someone."]}, medium:{truth:["When did you feel attraction?"],dare:["Describe your dream date."]}, hard:{truth:["What's a relationship regret?"],dare:["Share a flirty line (consensual)."]} },
+  party: { easy:{truth:["Go-to party song?"],dare:["Show a silly dance move."]}, medium:{truth:["Worst party experience?"],dare:["Wear a funny hat for 2 rounds."]}, hard:{truth:["Ever been blackout? (yes/no)"],dare:["Claim a daring party story."]} },
+  naughty: { easy:{truth:["Have you had a crush on someone here?"],dare:["Give a playful wink to someone."]}, medium:{truth:["What's a little secret turn-on?"],dare:["Send a playful compliment to someone." ]}, hard:{truth:["What's a spicy memory?" ],dare:["Act out a romantic scene (light and consensual)."]} }
+};
+
+/* -------------------- Local-only state (works without Firebase) -------------------- */
+let localPlayers = [];
+let asker = null, target = null;
+let rotation = 0;
+let isHost = false;
+let roomId = null;
+let roomRef = null;
+let db = null;
+let firebaseApp = null;
+
+/* -------------------- Utility -------------------- */
+function randInt(max){ return Math.floor(Math.random()*max); }
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function showToast(msg, duration=1600){
+  const prev = questionBox.textContent;
+  questionBox.textContent = msg;
+  setTimeout(()=> questionBox.textContent = prev, duration);
+}
+
+/* -------------------- Persistence keys -------------------- */
+const playersKey = 'tnd_players_v1';
+const customKey = 'tnd_custom_v1';
+const chatKey = 'tnd_chat_v1';
+
+/* -------------------- Custom questions (room-specific or local) -------------------- */
+let customQuestions = JSON.parse(localStorage.getItem(customKey) || '[]');
+
+/* -------------------- Firebase setup (if config present) -------------------- */
+function initFirebaseIfConfigured(){
+  const hasConfig = firebaseConfig && firebaseConfig.apiKey;
+  if(!hasConfig) {
+    console.warn('Firebase config not set — online rooms disabled. To enable, paste your firebaseConfig object in the file.');
+    return false;
+  }
+  // init compat SDK
+  firebaseApp = firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+  return true;
+}
+
+/* -------------------- Room helpers -------------------- */
+function genRoomId(len=6){
+  const charset = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for(let i=0;i<len;i++) s += charset[Math.floor(Math.random()*charset.length)];
+  return s;
+}
+
+function createRoom(){
+  if(!db){ showToast('Firebase not configured — online disabled'); return; }
+  const rid = genRoomId(6);
+  roomId = rid;
+  isHost = true;
+  roomRef = db.ref('rooms/' + roomId);
+  // initial room state
+  const initial = {
+    host: {id: clientId(), name: (newPlayerName.value || 'Host')},
+    players: {},
+    current: {asker:null, target:null, question:null},
+    chat: {},
+    customs: {},
+    createdAt: Date.now()
+  };
+  roomRef.set(initial).then(()=>{
+    roomIdDisplay.textContent = roomId;
+    hostBadge.textContent = ' (host)';
+    updateUrlForRoom(roomId);
+    attachRoomListeners();
+    showToast('Room created — share Room ID or link');
+  }).catch(e=> {
+    console.error(e);
+    showToast('Failed to create room');
+  });
+}
+
+function joinRoomById(raw){
+  if(!db){ showToast('Firebase not configured — online disabled'); return; }
+  if(!raw) { showToast('Enter Room ID or link'); return; }
+  // allow URL with ?room=ROOM or just ID
+  let rid = raw.trim();
+  const m = rid.match(/[?&]room=([A-Z0-9]+)/i);
+  if(m) rid = m[1];
+  rid = rid.toUpperCase();
+  roomRef = db.ref('rooms/' + rid);
+  roomRef.once('value').then(snap=>{
+    if(!snap.exists()){ showToast('Room not found'); return; }
+    roomId = rid;
+    isHost = false;
+    roomIdDisplay.textContent = roomId;
+    hostBadge.textContent = ' (joined)';
+    attachRoomListeners();
+    addSelfToRoom(); // add player presence
+    updateUrlForRoom(roomId);
+    showToast('Joined room ' + roomId);
+  }).catch(e=>{
+    console.error(e);
+    showToast('Failed to join room');
+  });
+}
+
+function updateUrlForRoom(rid){
+  const url = location.origin + location.pathname + '?room=' + rid;
+  roomIdInput.value = url;
+}
+
+/* -------------------- client id for presence (simple) -------------------- */
+function clientId(){
+  let id = localStorage.getItem('tnd_clientid_v1');
+  if(!id){
+    id = 'c' + Date.now().toString(36) + Math.floor(Math.random()*10000).toString(36);
+    localStorage.setItem('tnd_clientid_v1', id);
+  }
+  return id;
+}
+
+/* -------------------- attach room listeners -------------------- */
+function attachRoomListeners(){
+  if(!roomRef) return;
+  // listen to players list
+  roomRef.child('players').on('value', snap=>{
+    const obj = snap.val() || {};
+    localPlayers = Object.values(obj).map(p=>p.name);
+    renderPlayers();
+    populateChatSender();
+  });
+  // listen to current selection
+  roomRef.child('current').on('value', snap=>{
+    const cur = snap.val() || {};
+    asker = cur.asker || null;
+    target = cur.target || null;
+    askerName.textContent = asker || '—';
+    targetName.textContent = target || '—';
+    if(cur.question) questionBox.textContent = cur.question;
+  });
+  // chat
+  roomRef.child('chat').limitToLast(200).on('value', snap=>{
+    const obj = snap.val() || {};
+    chatWindow.innerHTML = '';
+    Object.values(obj).forEach(c=>{
+      const div = document.createElement('div'); div.innerHTML = `<strong>${escapeHtml(c.sender)}</strong> <small>(${escapeHtml(c.type)})</small>: ${escapeHtml(c.text)}`;
+      chatWindow.appendChild(div);
+    });
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+  });
+  // customs
+  roomRef.child('customs').on('value', snap=>{
+    const obj = snap.val() || {};
+    // convert to array of {type,text}
+    customQuestions = Object.values(obj||{}).map(x=>({type:x.type,text:x.text,created:x.created}));
+    // also persist locally
+    localStorage.setItem(customKey, JSON.stringify(customQuestions));
+  });
+}
+
+/* -------------------- add/remove player to/from room -------------------- */
+function addSelfToRoom(){
+  const name = (newPlayerName.value || '').trim();
+  if(!name){ alert('Enter your name first'); return; }
+  if(!roomRef){ showToast('Not in an online room'); return; }
+  const pid = clientId();
+  const pRef = roomRef.child('players/' + pid);
+  pRef.set({id:pid,name:name,joinedAt:Date.now()});
+  // remove on disconnect
+  pRef.onDisconnect().remove().catch(()=>{});
+  // update local state
+}
+
+/* -------------------- local player management (when not using room) -------------------- */
+function addPlayerLocal(name){
+  name = (name || newPlayerName.value || '').trim();
+  if(!name) return;
+  localPlayers.push(name);
+  newPlayerName.value = '';
+  renderPlayers();
+  populateChatSender();
+}
+
+/* -------------------- rendering -------------------- */
+function renderPlayers(){
+  playersList.innerHTML = '';
+  localPlayers.forEach((p,i)=>{
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="name">${escapeHtml(p)}</span>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-small" data-i="${i}" onclick="(function(i){window.tnd.editLocal(i);})(${i})">✏️</button>
+        <button class="btn btn-small btn-ghost" data-i="${i}" onclick="(function(i){window.tnd.removeLocal(i);})(${i})">🗑️</button>
+      </div>`;
+    playersList.appendChild(li);
+  });
+  spinBtn.disabled = localPlayers.length < 2;
+  skipBtn.disabled = localPlayers.length < 2;
+}
+
+/* expose helper to inline onclicks */
+window.tnd = {
+  editLocal(i){ const val = prompt('Edit name', localPlayers[i]); if(val && val.trim()){ localPlayers[i]=val.trim(); renderPlayers(); populateChatSender(); if(roomRef) roomRef.child('players').child(clientId()).update({name:val.trim()}) } },
+  removeLocal(i){ if(confirm('Remove player?')){ localPlayers.splice(i,1); renderPlayers(); populateChatSender(); } }
+};
+
+/* -------------------- spin bottle (host triggers when online) -------------------- */
+function spinBottle(){
+  if(localPlayers.length < 2){ showToast('Add at least 2 players'); return; }
+  // animation degrees
+  const extra = 360 * (4 + randInt(4));
+  const deg = extra + randInt(360);
+  rotation = rotation + deg;
+  bottle.style.transition = 'transform 2.8s cubic-bezier(.12,.9,.35,1)';
+  bottle.style.transform = `rotate(${rotation}deg)`;
+  spinBtn.disabled = true;
+  setTimeout(()=>{
+    // select asker & target
+    const aidx = randInt(localPlayers.length);
+    let tidx = randInt(localPlayers.length - 1);
+    if(tidx >= aidx) tidx = tidx + 1;
+    asker = localPlayers[aidx];
+    target = localPlayers[tidx];
+    askerName.textContent = asker;
+    targetName.textContent = target;
+    spinBtn.disabled = false;
+    // if in room and host, push current
+    const cur = {asker, target, question: null, ts: Date.now()};
+    if(roomRef && isHost){
+      roomRef.child('current').set(cur);
+    } else {
+      // local only
+      questionBox.textContent = `Asker: ${asker} → Target: ${target}`;
+    }
+  }, 2900);
+}
+
+/* -------------------- skip selection: change only target -------------------- */
+function skipSelection(){
+  if(localPlayers.length < 2) return;
+  if(!asker){ spinBottle(); return; }
+  const ai = localPlayers.indexOf(asker);
+  let t = randInt(localPlayers.length -1);
+  if(t >= ai) t = t + 1;
+  target = localPlayers[t];
+  targetName.textContent = target;
+  const cur = {asker, target, question: null, ts: Date.now()};
+  if(roomRef && isHost) roomRef.child('current').set(cur);
+  else questionBox.textContent = `New target: ${target}`;
+}
+
+/* -------------------- pick question from bank + customs -------------------- */
+function pickQuestion(type){
+  const pack = packSelect.value || 'classic';
+  const level = levelSelect.value || 'medium';
+  const adult = adultToggle.checked;
+  let pool = [];
+  const bankPack = questionBank[pack] || questionBank.classic;
+  const set = (bankPack[level] && bankPack[level][type]) || [];
+  pool = pool.concat(set);
+  if(adult && pack !== 'naughty'){
+    const naughty = questionBank.naughty && questionBank.naughty[level] && questionBank.naughty[level][type];
+    if(naughty) pool = pool.concat(naughty);
+  }
+  // customQuestions may come from room or local
+  customQuestions.forEach(c=>{
+    if(c.type === type) pool.push(c.text);
+  });
+  if(pool.length === 0) pool = questionBank.classic.medium[type].slice();
+  return pool[randInt(pool.length)];
+}
+
+function showTruth(){
+  if(!asker || !target){ showToast('Spin first to pick asker & target'); return; }
+  const q = pickQuestion('truth');
+  const text = `Truth for ${target}: ${q}`;
+  applyQuestionToRoom(text);
+}
+function showDare(){
+  if(!asker || !target){ showToast('Spin first to pick asker & target'); return; }
+  const q = pickQuestion('dare');
+  const text = `Dare for ${target}: ${q}`;
+  applyQuestionToRoom(text);
+}
+function showRandom(){ Math.random() < 0.5 ? showTruth() : showDare(); }
+
+function applyQuestionToRoom(text){
+  questionBox.textContent = text;
+  if(roomRef && isHost) {
+    roomRef.child('current').update({question:text, ts:Date.now()});
+  } else if(roomRef && !isHost){
+    // non-host cannot set question — send to host via chat suggestion
+    showToast('Only host can set question in online room. Use chat to suggest.');
+  }
+}
+
+/* -------------------- custom modal -------------------- */
+function openCustomModal(){ customModal.style.display='flex'; customModal.setAttribute('aria-hidden','false'); customModalText.value=''; customModalType.value='truth'; }
+function closeCustomModal(){ customModal.style.display='none'; customModal.setAttribute('aria-hidden','true'); }
+
+function saveCustomToRoom(){
+  const t = customModalType.value;
+  const text = customModalText.value.trim();
+  if(!text){ alert('Enter text'); return; }
+  const id = 'c' + Date.now().toString(36) + randInt(9999);
+  const obj = {type:t, text, created:Date.now()};
+  if(roomRef && isHost){
+    roomRef.child('customs').child(id).set(obj).then(()=>{
+      showToast('Custom added to room');
+      closeCustomModal();
+    });
+  } else if(roomRef && !isHost){
+    // if in room but not host, add to room customs by writing to customs (allowed in test mode)
+    roomRef.child('customs').child(id).set(obj).then(()=>{ showToast('Custom added (room)'); closeCustomModal(); });
+  } else {
+    // local only
+    customQuestions.push(obj);
+    localStorage.setItem(customKey, JSON.stringify(customQuestions));
+    showToast('Custom saved locally');
+    closeCustomModal();
+  }
+}
+
+/* -------------------- chat -------------------- */
+function populateChatSender(){
+  chatSender.innerHTML = '';
+  const none = document.createElement('option'); none.value=''; none.textContent='— select —'; chatSender.appendChild(none);
+  localPlayers.forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p; chatSender.appendChild(o); });
+}
+
+function sendChat(){
+  const sender = chatSender.value;
+  const type = chatType.value;
+  const text = chatText.value.trim();
+  if(!sender){ alert('Select sender'); return; }
+  if(!text){ alert('Type a message'); return; }
+  const msg = {sender, type, text, ts:Date.now()};
+  if(roomRef){
+    const id = 'm' + Date.now().toString(36) + randInt(9999);
+    roomRef.child('chat').child(id).set(msg);
+    chatText.value = '';
+  } else {
+    const div = document.createElement('div'); div.innerHTML = `<strong>${escapeHtml(sender)}</strong> <small>(${escapeHtml(type)})</small>: ${escapeHtml(text)}`;
+    chatWindow.appendChild(div);
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+    chatText.value = '';
+  }
+}
+
+/* -------------------- local save/load -------------------- */
+function savePlayersLocal(){
+  localStorage.setItem(playersKey, JSON.stringify(localPlayers));
+  showToast('Players saved locally');
+}
+function loadPlayersLocal(){
+  const raw = localStorage.getItem(playersKey);
+  if(raw) { localPlayers = JSON.parse(raw); renderPlayers(); populateChatSender(); showToast('Players loaded'); }
+}
+function saveChatLocal(){
+  localStorage.setItem(chatKey, chatWindow.innerHTML);
+  showToast('Chat saved locally');
+}
+function loadChatLocal(){
+  const raw = localStorage.getItem(chatKey);
+  if(raw) chatWindow.innerHTML = raw;
+}
+
+/* -------------------- copy room link -------------------- */
+function copyRoomLink(){
+  if(!roomId){
+    showToast('No room created/joined yet');
+    return;
+  }
+  const url = location.origin + location.pathname + '?room=' + roomId;
+  navigator.clipboard?.writeText(url).then(()=> showToast('Link copied to clipboard')).catch(()=>showToast('Copy failed — select link manually'));
+}
+
+/* -------------------- init & events -------------------- */
+function init(){
+  // themes
+  themeSelect.addEventListener('change', ()=> {
+    document.body.classList.remove('theme-light','theme-dark','theme-party','theme-adult');
+    document.body.classList.add(themeSelect.value);
+  });
+
+  // firebase
+  const online = initFirebaseIfConfigured();
+
+  // buttons
+  addPlayerBtn.addEventListener('click', ()=> {
+    const name = (newPlayerName.value || '').trim();
+    if(!name){ alert('Enter a name'); return; }
+    if(roomRef){
+      // online room: add self with clientId key
+      addSelfToRoom();
+      // also add to localPlayers for UI
+      if(!localPlayers.includes(name)) localPlayers.push(name);
+      newPlayerName.value='';
+      renderPlayers(); populateChatSender();
+    } else {
+      addPlayerLocal(name);
+    }
+  });
+  newPlayerName.addEventListener('keydown', e=> { if(e.key==='Enter') addPlayerBtn.click(); });
+
+  clearPlayersBtn.addEventListener('click', ()=> { if(confirm('Clear players?')) { localPlayers=[]; renderPlayers(); populateChatSender(); localStorage.removeItem(playersKey); } });
+
+  savePlayersBtn.addEventListener('click', savePlayersLocal);
+  loadPlayersBtn.addEventListener('click', loadPlayersLocal);
+
+  createRoomBtn.addEventListener('click', ()=>{
+    if(!online){ alert('Firebase not configured. See instructions in file.'); return; }
+    createRoom();
+  });
+  joinRoomBtn.addEventListener('click', ()=> {
+    const raw = roomIdInput.value.trim();
+    if(!raw) { alert('Enter Room ID or link'); return; }
+    joinRoomById(raw);
+  });
+  copyLinkBtn.addEventListener('click', copyRoomLink);
+
+  // spin controls
+  spinBtn.addEventListener('click', ()=>{
+    // only host may trigger spin in online room
+    if(roomRef && !isHost){ alert('Only host can spin in online room'); return; }
+    spinBottle();
+    // if host and roomRef, update current in db already done in spinBottle
+  });
+  skipBtn.addEventListener('click', ()=> {
+    if(roomRef && !isHost){ alert('Only host can change target'); return; }
+    skipSelection();
+  });
+  nextRoundBtn.addEventListener('click', ()=> {
+    // clear current question & pick new asker/target (host only)
+    if(roomRef && !isHost){ alert('Only host can start next round'); return; }
+    // simple: spin again
+    spinBottle();
+  });
+
+  truthBtn.addEventListener('click', ()=> {
+    if(roomRef && !isHost){ alert('Only host can set question in online room'); return; }
+    showTruth();
+  });
+  dareBtn.addEventListener('click', ()=> {
+    if(roomRef && !isHost){ alert('Only host can set question in online room'); return; }
+    showDare();
+  });
+  randomBtn.addEventListener('click', ()=> {
+    if(roomRef && !isHost){ alert('Only host can set question in online room'); return; }
+    showRandom();
+  });
+
+  addCustomBtn.addEventListener('click', openCustomModal);
+  customModalCancel.addEventListener('click', closeCustomModal);
+  customModalSave.addEventListener('click', saveCustomToRoom);
+  customModal.addEventListener('click', e => { if(e.target === customModal) closeCustomModal(); });
+
+  chatSend.addEventListener('click', sendChat);
+  chatText.addEventListener('keydown', e=> { if(e.key==='Enter') sendChat(); });
+
+  clearChat.addEventListener('click', ()=> { if(confirm('Clear chat?')) { chatWindow.innerHTML=''; if(roomRef && isHost) roomRef.child('chat').remove(); localStorage.removeItem(chatKey); } });
+  saveChat.addEventListener('click', saveChatLocal);
+
+  copyLinkBtn.addEventListener('click', copyRoomLink);
+
+  // bottle transition end: remove transition to allow further rotations
+  bottle.addEventListener('transitionend', ()=> { bottle.style.transition = ''; });
+
+  // load persisted local
+  loadPlayersLocal();
+  loadChatLocal();
+  // if URL has ?room=ID auto-fill
+  const params = new URLSearchParams(location.search);
+  if(params.get('room')) roomIdInput.value = params.get('room');
+
+  // ensure UI state
+  renderPlayers();
+  populateChatSender();
+}
+
+init();
+/* End of app script */
+  </script>
+</body>
+</html>   
